@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dearfile-config
+  namespace: dearfile
+data:
+  NODE_ENV: "production"
+  API_URL: "https://api.dearfile.com"
+  FRONTEND_URL: "https://dearfile.com"
+  AWS_REGION: "us-east-1"
+  AWS_S3_BUCKET: "dearfile-uploads"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  LOG_LEVEL: "info"

@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  name              String
+  password          String
+  plan              Plan      @default(free)
+  stripeCustomerId  String?   @unique
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  files             File[]
+  jobs              Job[]
+  apiKeys           ApiKey[]
+  workflows         Workflow[]
+
+  @@index([email])
+  @@index([plan])
+}
+
+model File {
+  id          String    @id @default(uuid())
+  name        String
+  size        Int
+  type        String
+  key         String    @unique
+  url         String?
+  thumbnailUrl String?
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId       String?
+  job         Job?      @relation(fields: [jobId], references: [id])
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  metadata    Json?
+
+  @@index([userId])
+  @@index([jobId])
+  @@index([expiresAt])
+}
+
+model Job {
+  id            String      @id @default(uuid())
+  type          String
+  status        JobStatus   @default(pending)
+  progress      Int         @default(0)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inputFiles    File[]
+  outputFiles   File[]
+  options       Json?
+  error         String?
+  startedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Workflow {
+  id          String          @id @default(uuid())
+  name        String
+  description String?
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steps       WorkflowStep[]
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([userId])
+}
+
+model WorkflowStep {
+  id          String    @id @default(uuid())
+  workflowId  String
+  workflow    Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  tool        String
+  config      Json
+  order       Int
+  createdAt   DateTime  @default(now())
+
+  @@index([workflowId])
+  @@index([order])
+}
+
+model ApiKey {
+  id          String    @id @default(uuid())
+  name        String
+  key         String    @unique
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+
+  @@index([userId])
+  @@index([key])
+}
+
+model Usage {
+  id          String    @id @default(uuid())
+  userId      String
+  date        DateTime  @default(now())
+  filesProcessed Int    @default(0)
+  bytesProcessed Int    @default(0)
+  apiCalls    Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@index([date])
+  @@unique([userId, date])
+}
+
+enum Plan {
+  free
+  pro
+  enterprise
+}
+
+enum JobStatus {
+  pending
+  processing
+  completed
+  failed
+  cancelled
+}
